@@ -79,6 +79,17 @@ Then ask Claude Code, for example, "do a literature review on …" or type `/lit
 - [workflows/](workflows): orchestration scripts for the Claude Code Workflow tool
 - [references/apis.md](references/apis.md): API syntax and limits
 
+## Acknowledgements
+
+Paper data, citation links and recommendations come in large part from
+[Semantic Scholar](https://www.semanticscholar.org/), through its API. Thanks to Ai2 for making it available.
+
+If you publish work that used Semantic Scholar through this tool, name Semantic Scholar as a source. In a
+scientific publication, cite: Kinney et al. (2023), *The Semantic Scholar Open Data Platform*,
+[arXiv:2301.10140](https://arxiv.org/abs/2301.10140).
+
+Thanks also to OpenAlex, arXiv, Crossref, Europe PMC, CORE, Unpaywall and DataCite.
+
 ## Licence
 
 MIT, see [LICENSE](LICENSE). PDF extraction installs PyMuPDF on demand; it has its own licence (AGPL or
