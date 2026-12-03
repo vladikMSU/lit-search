@@ -39,7 +39,6 @@ HOST_INTERVALS = {
     "dblp.org": 1.0,
     "api.unpaywall.org": 0.12,
     "api.biorxiv.org": 0.5,
-    "asta-gateway.apps.allenai.org": 1.1,  # Ai2 gateway that proxies the Semantic Scholar API for Asta users
 }
 DEFAULT_INTERVAL = 0.5
 SPECIAL_INTERVALS = {  # (host, path-substring) -> interval
@@ -65,85 +64,6 @@ def load_config() -> dict:
 
 
 CFG = load_config()
-
-
-ASTA_GATEWAY = os.environ.get("ASTA_GATEWAY_URL", "https://asta-gateway.apps.allenai.org")
-
-
-def _asta_bin():
-    import shutil
-    for cand in (shutil.which("asta"), str(HOME / ".local" / "bin" / "asta.exe"), str(HOME / ".local" / "bin" / "asta")):
-        if cand and Path(cand).exists():
-            return cand
-    return None
-
-
-def _asta_token_file():
-    """Where `asta auth login` stores tokens (platformdirs user_config_dir("asta-cli", appauthor="AI2"))."""
-    if sys.platform == "win32":
-        base = Path(os.environ.get("LOCALAPPDATA", HOME / "AppData" / "Local")) / "AI2" / "asta-cli"
-    elif sys.platform == "darwin":
-        base = HOME / "Library" / "Application Support" / "asta-cli"
-    else:
-        base = Path(os.environ.get("XDG_CONFIG_HOME", HOME / ".config")) / "asta-cli"
-    return base / "tokens.json"
-
-
-def _asta_token_from_file():
-    """The asta CLI's stored access token while it is still valid, else None (the CLI itself refreshes it)."""
-    try:
-        tokens = json.loads(_asta_token_file().read_text(encoding="utf-8"))
-    except Exception:
-        return None
-    if tokens.get("access_token") and tokens.get("expires_at", 0) - 300 > time.time():
-        return tokens["access_token"]
-    return None
-
-
-def asta_token():
-    """Bearer token of the user's own `asta auth login` session (cached until shortly before expiry), or None."""
-    if os.environ.get("ASTA_TOKEN"):
-        return os.environ["ASTA_TOKEN"]
-    if os.environ.get("LIT_SEARCH_NO_ASTA") == "1":
-        return None
-    cache = CACHE_DIR / "asta_token.json"
-    try:
-        c = json.loads(cache.read_text(encoding="utf-8"))
-        if c.get("exp", 0) - 300 > time.time():
-            return c["token"]
-    except Exception:
-        pass
-    tok = _asta_token_from_file()
-    if tok:
-        return tok
-    b = _asta_bin()
-    if not b:
-        return None
-    import subprocess
-    try:
-        r = subprocess.run([b, "auth", "print-token", "--raw", "--refresh"], capture_output=True, text=True, timeout=60,
-                           encoding="utf-8", errors="replace",
-                           env={**os.environ, "PYTHONUTF8": "1", "PYTHONIOENCODING": "utf-8"})
-    except Exception:
-        return None
-    tok = (r.stdout or "").strip().splitlines()[-1].strip() if r.returncode == 0 and r.stdout.strip() else ""
-    if not tok or " " in tok:
-        return None
-    exp = time.time() + 1800
-    try:  # read the JWT expiry claim (signature is verified by the gateway, not here)
-        import base64
-        payload = tok.split(".")[1]
-        payload += "=" * (-len(payload) % 4)
-        exp = float(json.loads(base64.urlsafe_b64decode(payload)).get("exp", exp))
-    except Exception:
-        pass
-    CACHE_DIR.mkdir(parents=True, exist_ok=True)
-    cache.write_text(json.dumps({"token": tok, "exp": exp}), encoding="utf-8")
-    try:
-        os.chmod(cache, 0o600)
-    except Exception:
-        pass
-    return tok
 
 
 def user_agent() -> str:
@@ -340,8 +260,8 @@ def request(url: str, *, method: str = "GET", headers: dict | None = None, data:
     hint = ""
     if host == "api.semanticscholar.org" and not CFG.get("S2_API_KEY") and isinstance(last_err, HttpError) \
             and last_err.status == 429:
-        hint = (" — the keyless Semantic Scholar pool is exhausted; log in to Ai2 Asta (`asta auth login`, "
-                "S2 is then used through the Asta gateway) or set S2_API_KEY, or use other sources")
+        hint = (" — the keyless Semantic Scholar pool is exhausted; "
+                "set S2_API_KEY or use other sources")
     raise NetError(f"gave up after {retries} attempts: {strip_secrets(url)} ({last_err}){hint}")
 
 

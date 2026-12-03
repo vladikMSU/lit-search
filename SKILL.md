@@ -44,9 +44,8 @@ Paths (the loader shows this skill's base directory; call it `SKILL_DIR`):
    papers read alone: check the whole included corpus with `find-in-corpus` and name unread candidates.
 
 ## Step 0 — setup check (once per session)
-Run `$PY "$LIT" keys`. The line `Semantic Scholar route:` says how S2 is reached: `key` (own S2 key),
-`asta` (the user's Ai2 Asta login, through the Ai2 gateway — fine) or `public` (shared keyless pool, usually
-429). If the route is `public` or `OPENALEX_API_KEY` is missing, tell the user in one line what that costs
+Run `$PY "$LIT" keys`. The line `Semantic Scholar route:` says how S2 is reached: `key` (own S2 key)
+or `public` (shared keyless pool, usually 429). If the route is `public` or `OPENALEX_API_KEY` is missing, tell the user in one line what that costs
 (keyless OpenAlex allows only a few dozen searches a day) and point to `SKILL_DIR/SETUP.md`; then continue
 with what works. If the asta CLI is
 present but `asta auth status` says not authenticated, skip Asta tasks and mention `asta auth login`.
@@ -255,5 +254,5 @@ not screened because of a cap — must be reported), `screen/`, `decisions.jsonl
 - DBLP is not available (bot challenge since 2026); its CS venues are covered by S2/OpenAlex.
 - Windows with Smart App Control (or WDAC) on blocks unsigned executables and compiled Python extensions:
   the `asta` CLI (Paper Finder), `uvx`-launched MCP servers, PyMuPDF, and some Git-Bash tools (curl, which).
-  The scripts are stdlib-only and keep working; without the CLI the Asta token cannot be refreshed, so set S2_API_KEY there;
+  The scripts are stdlib-only and keep working;
   PDFs fall back to pypdf (`pip install pypdf`). Skip Asta tasks there and say so. Never change the policy.

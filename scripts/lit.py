@@ -2451,7 +2451,7 @@ def cmd_stats(args):
 
 def cmd_keys(args):
     print(f"config file: {CONFIG_PATH} ({'exists' if CONFIG_PATH.exists() else 'MISSING'})")
-    print(f"  Semantic Scholar route: {S.s2_mode()}  (key = own S2 key; asta = via your Ai2 Asta login; "
+    print(f"  Semantic Scholar route: {S.s2_mode()}  (key = own S2 key; "
           f"public = shared keyless pool, usually rate-limited)")
     for k, why in (("S2_API_KEY", "Semantic Scholar: dedicated 1 RPS instead of the shared keyless pool"),
                    ("OPENALEX_API_KEY", "OpenAlex: required since Feb 2026 for a usable daily budget"),

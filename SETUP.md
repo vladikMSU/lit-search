@@ -27,26 +27,25 @@ LIT_ARCHIVE_DIR=
 |---|---|---|
 | `OPENALEX_API_KEY` | yes | https://openalex.org → Settings → API key. Free daily budget of 1 USD. |
 | `CONTACT_EMAIL` | yes | Crossref polite pool and Unpaywall. It is sent to these services in requests. |
-| `S2_API_KEY` | recommended | [Semantic Scholar API key](https://www.semanticscholar.org/product/api#api-key-form). Without it and without Asta, the shared public pool often answers 429. |
+| `S2_API_KEY` | recommended | [Semantic Scholar API key](https://www.semanticscholar.org/product/api#api-key-form). Without it, the shared public pool often answers 429, and the skill relies more on OpenAlex. |
 | `CORE_API_KEY` | optional | https://core.ac.uk/services/api |
 | `LIT_ARCHIVE_DIR` | optional | Where finished reviews are copied. Default: `~/lit-runs`. |
 
 ## 3. Ai2 Asta (optional)
 
-Adds Asta Paper Finder. If you have no `S2_API_KEY`, Semantic Scholar is reached through your own Asta login.
+Adds Asta Paper Finder as one more search source, through Ai2's own command-line tool.
 
 ```bash
 uv tool install "git+https://github.com/allenai/asta-plugins.git@v0.127.0"
 asta auth login
 ```
 
-If `lit.py keys` shows `Semantic Scholar route: public`, the login has probably expired: run
-`asta auth login` again.
+If `asta auth status` says the login has expired, run `asta auth login` again.
 
 **Windows, Claude desktop app:** the app may read its own copy of the token from
 `%LOCALAPPDATA%\Packages\Claude_*\LocalCache\Local\AI2\asta-cli\tokens.json`, while a login in an ordinary
-terminal updates `%LOCALAPPDATA%\AI2\asta-cli\`. If the route stays `public` after logging in, rename the old
-copy.
+terminal updates `%LOCALAPPDATA%\AI2\asta-cli\`. If the login still shows as expired after
+logging in, rename the old copy.
 
 ## 4. Check
 

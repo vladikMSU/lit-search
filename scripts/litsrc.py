@@ -11,34 +11,24 @@ import unicodedata
 import xml.etree.ElementTree as ET
 from difflib import SequenceMatcher
 
-from litnet import ASTA_GATEWAY, CFG, HttpError, NetError, asta_token, eprint, qs, request
+from litnet import CFG, HttpError, NetError, eprint, qs, request
 
-S2_DIRECT = "https://api.semanticscholar.org"
-_S2_MODE = {}
+S2_ROOT = "https://api.semanticscholar.org"
 
 
 def s2_mode():
-    """'key' (own S2 key), 'asta' (user's Asta login via the Ai2 gateway) or 'public' (shared keyless pool)."""
-    if "m" not in _S2_MODE:
-        if CFG.get("S2_API_KEY"):
-            _S2_MODE["m"] = "key"
-        elif asta_token():
-            _S2_MODE["m"] = "asta"
-        else:
-            _S2_MODE["m"] = "public"
-    return _S2_MODE["m"]
-
-
-def s2_root():
-    return (ASTA_GATEWAY + "/api/semantic-scholar") if s2_mode() == "asta" else S2_DIRECT
+    """'key' (own S2 API key) or 'public' (shared keyless pool)."""
+    return "key" if CFG.get("S2_API_KEY") else "public"
 
 
 def S2_url():
-    return s2_root() + "/graph/v1"
+    return S2_ROOT + "/graph/v1"
 
 
 def S2REC_url():
-    return s2_root() + "/recommendations/v1"
+    return S2_ROOT + "/recommendations/v1"
+
+
 OA = "https://api.openalex.org"
 S2_FIELDS = ("paperId,externalIds,title,abstract,year,publicationDate,venue,journal,authors,citationCount,"
              "openAccessPdf,url,publicationTypes")
@@ -178,11 +168,8 @@ def record_key(rec):
 # ---------------------------------------------------------------- Semantic Scholar
 
 def s2_headers():
-    m = s2_mode()
-    if m == "key":
+    if s2_mode() == "key":
         return {"x-api-key": CFG["S2_API_KEY"]}
-    if m == "asta":
-        return {"Authorization": f"Bearer {asta_token()}"}
     return {}
 
 

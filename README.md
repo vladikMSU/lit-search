@@ -57,6 +57,8 @@ A broad review across finance and statistics, November 2026:
   errors in the pilot's short summary. The audit stage was added because of that. Check a number against its
   source before you rely on it.
 - **One pilot is not a benchmark.** Recall was estimated from 8 hidden papers and the overlap of two passes.
+- **Semantic Scholar access matters.** The pilot had steady access. Without an API key, the shared public
+  pool is often unavailable, and results will be weaker.
 - **Coverage.** Snowballing in the pilot stopped at its two-round limit, not at saturation. Searches were in
   English, and many older papers had no open copy.
 
