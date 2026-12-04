@@ -1,6 +1,6 @@
 export const meta = {
   name: 'lit-search-judge',
-  description: 'Three independent judges per claim from a resumable judge queue, then tally, verification and the final report',
+  description: 'Independent judges per claim (three lenses; one combined judge in economy mode) from a resumable judge queue, then tally, verification and the final report',
   whenToUse: 'Phase 4 of the lit-search skill, after read.js has written the sections and claims; call it again while it returns remaining > 0',
   phases: [
     { title: 'Judge', detail: 'one agent per missing (claim, lens) pair; verdicts are saved as files' },
@@ -8,7 +8,8 @@ export const meta = {
   ],
 }
 
-// args: { run, py, lit, prompts, language='ru', judges=3, max_judges=940 (a workflow may start at most 1000
+// args: { run, py, lit, prompts, language='ru', judges=3 (1 = economy: one judge applies all three lenses),
+//         max_judges=940 (a workflow may start at most 1000
 //         agents, so a large claim set needs several calls: each call judges what is still missing),
 //         report=true, report_mode='full'|'update' (update: integrate sections added in append mode into the
 //         existing report.md), read_min_tier=0, read_cap=0, recent_quota=0, judge_model, models={bulk, key} }
@@ -73,6 +74,6 @@ const ver = await runCmd(`${PY} "${A.lit}" verify --run "${A.run}"`, 'verify-cla
 const metaFailed = ver && ver.failed ? Object.entries(ver.failed).filter(([k, v]) => v.meta).map(([k]) => k) : []
 if (A.report === false) return { tally: t, verify: ver && ver.summary }
 const final = await call(
-  `Read "${A.prompts}/finalizer.md" and follow it exactly.\n\n${CTX}\nLANGUAGE=${LANG}\nDO_NOT_CITE=${JSON.stringify(metaFailed)}\nREAD_MIN_TIER=${A.read_min_tier || 0}\nREAD_CAP=${A.read_cap || 0}\nRECENT_QUOTA=${A.recent_quota || 0}\nMODE=${A.report_mode === 'update' ? 'update' : 'full'}`,
+  `Read "${A.prompts}/finalizer.md" and follow it exactly.\n\n${CTX}\nLANGUAGE=${LANG}\nDO_NOT_CITE=${JSON.stringify(metaFailed)}\nREAD_MIN_TIER=${A.read_min_tier || 0}\nREAD_CAP=${A.read_cap || 0}\nRECENT_QUOTA=${A.recent_quota || 0}\nJUDGES_PER_CLAIM=${J}\nMODE=${A.report_mode === 'update' ? 'update' : 'full'}`,
   { label: 'finalize', phase: 'Report', schema: FINAL_SCHEMA })
 return { report: final && final.report_path, summary: final && final.summary, tally: t, verify: ver && ver.summary, meta_failed: metaFailed }

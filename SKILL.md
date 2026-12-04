@@ -54,10 +54,17 @@ present but `asta auth status` says not authenticated, skip Asta tasks and menti
 | Mode | When | Shape | Typical cost |
 |---|---|---|---|
 | **quick** | one factual question ("is there a paper that…", "who introduced…", a handful of refs) | done inline by you, no workflow: 10–25 queries over 3–5 sources + Asta, 1 snowball round, you read ≤10 papers | minutes |
+| **economy** | a topic overview when usage limits are tight ("cheaper", "on a budget", "экономно", "лимиты") | the same 6 workflows, smaller: 5–8 search tasks (still passes A and B and Asta), no completeness-critic round, tiering, 1 snowball round from tier 3, read tier ≥2 (cap 50), synthesis, 1 judge per claim (one lens: literal + scope + ignored limitations), audit of the short answer only | ~1.5–3 h, very roughly 20–50M tokens (an estimate, not yet measured) |
 | **standard** (default for "find papers / what is known") | a topic overview | 6 workflows: 8–14 search tasks, relevance tiering, snowball ≤2 rounds from tier 3, read tier ≥2 (cap 150), synthesis, 3 judges per claim + report | ~3–6 h, ~60–150M tokens for a broad topic (the search phase alone of a 14-task run took ~2 h / 42M) |
 | **exhaustive** | "всё", "систематический обзор", related-work for a paper, a thesis chapter, high stakes | 24–40 search tasks + critic round, tiering, snowball until saturation from tier ≥2, read tier ≥2 (cap 400), 3 judges | 8+ h, 150–400M tokens |
 
-When unsure between two modes, state the estimates of both and let the user choose. Breadth drives cost far more than
+When unsure between two modes, state the estimates of both and let the user choose. Economy keeps the
+parts that protect recall and honesty (two passes, dual blind screening, verbatim quotes, `verify`, a
+judge on every claim, an audit of the short answer) and cuts volume: fewer queries, one snowball round,
+fewer papers read, one judge instead of three, no audit of the long sections. Say this in the plan, and
+in the report's Method section (the finalizer reads `mode` from plan.json). Quick mode runs on the
+session's own model: on a large model with high effort it is not cheap per token either. Breadth drives
+cost far more than
 mode: a question spanning several literatures ("methods from any field + applications everywhere")
 yields 10–20k unique records. Narrow the protocol's central object (what counts as tier 3) explicitly.
 
@@ -123,7 +130,7 @@ yields 10–20k unique records. Narrow the protocol's central object (what count
    settings appear only incidentally". Ask for a go-ahead. Their "yes" is the opt-in for
    the multi-agent workflows below. If they already said "go ahead without asking", proceed.
 
-## Step 3 — run the workflows (standard / exhaustive)
+## Step 3 — run the workflows (economy / standard / exhaustive)
 The Workflow tool only loads scripts from the session's working directory, so first copy them into the run:
 `mkdir -p "$RUN/.workflows" && cp "$WF"/*.js "$RUN/.workflows/"` (RUN must be inside the project). Then call
 the **Workflow** tool with `scriptPath` = `RUN/.workflows/<name>.js` and `args` (pass objects as JSON, not
@@ -131,8 +138,8 @@ strings); if that is refused, pass the file's content via `script` instead. Comm
 `{"run": RUN, "py": PY, "lit": LIT, "prompts": PROMPTS}`. Below, `WF/x.js` means `RUN/.workflows/x.js`.
 
 1. **Search** — `scriptPath: WF/search.js`, args + `tasks` (from plan.json), `date_from`, `date_to`,
-   `max_queries` (standard 15, exhaustive 25), `critic` (exhaustive true, standard true), `max_screen`
-   (2500). Returns per-task summaries, screening counts, critic assessment and recall.
+   `max_queries` (economy 10, standard 15, exhaustive 25), `critic` (economy false, standard and
+   exhaustive true), `max_screen` (economy 1200, otherwise 2500). Returns per-task summaries, screening counts, critic assessment and recall.
 2. Report the numbers to the user in 2–4 lines. If recall on hidden seeds is < 0.8, look at the missed
    seeds' titles: add tasks with the missing vocabulary and run `search.js` again with `round` 60+.
 3. **Tiering** — recall-first screening keeps most candidates (in practice ~85% of screened records), and a
@@ -140,13 +147,14 @@ strings); if that is refused, pass the file's content via `script` instead. Comm
    run `scriptPath: WF/tier.js` (args + `round` 90, `chunk_size` 40). One grader per 40 records assigns
    tier 3 (core) / 2 (important) / 1 (peripheral) / 0 (out, excluded) to every included AND deferred record.
    Report the tier counts to the user. Records screened later (snowball) get tiers from the screeners.
-4. **Snowball** — `scriptPath: WF/snowball.js`, args + `max_rounds` (standard 2, exhaustive 4) and
-   `min_tier` (standard 3, exhaustive 2: only those papers are expanded; expanding everything explodes).
+4. **Snowball** — `scriptPath: WF/snowball.js`, args + `max_rounds` (economy 1, standard 2, exhaustive 4),
+   `max_screen` (as in step 1) and `min_tier` (economy and standard 3, exhaustive 2: only those papers are
+   expanded; expanding everything explodes).
    If it returns `stop: "paused_agent_cap"`, call it again with `start_round` = `next_round`.
    Before snowballing in `exhaustive` mode for a topic with very highly cited classics, set
    `core_query` in plan.json (it filters forward citations of papers with > `max_cites` citations).
 5. **Read, verify, synthesise** — `scriptPath: WF/read.js`, args + `language` (the user's language,
-   e.g. "ru"), `min_tier` (2), `max_read` (standard 150, exhaustive 400; reading is ordered by tier, then
+   e.g. "ru"), `min_tier` (2), `max_read` (economy 50, standard 150, exhaustive 400; reading is ordered by tier, then
    screener agreement, then citations; other versions of an already listed title go to the end) and
    `recent_quota` (about 30% of `max_read`: places kept for papers from the last three years, which rank
    low on citations). Included papers that are not read go to `RUN/further_reading.md` (generated by
@@ -162,8 +170,9 @@ strings); if that is refused, pass the file's content via `script` instead. Comm
    tier-2/3 works but (almost) none read is a hole the report would later describe as "nothing known":
    read its best 1–3 works first (`only_read`, `stop_after_read: true`), then synthesise.
 6. **Judge and report** — `scriptPath: WF/judge.js`, args + `language`, `read_min_tier`, `read_cap`,
-   `recent_quota` (the values used in step 5). Three independent judges per claim (literal, scope,
-   counter-evidence), each saving its verdict to `RUN/judgments/`; then `tally-verdicts`, `verify` and the
+   `recent_quota` (the values used in step 5) and `judges` (economy 1, otherwise 3). Three independent
+   judges per claim (literal, scope, counter-evidence), or with `judges: 1` one judge that applies all three
+   in one pass, each saving its verdict to `RUN/judgments/`; then `tally-verdicts`, `verify` and the
    finalizer, which writes `RUN/report.md`. A workflow may start at most 1000 agents, and a review easily
    has 500+ claims (1500+ judges): when judge.js returns `remaining > 0`, call it again as a FRESH run (not a
    resume) — it judges only what is still missing.
@@ -191,6 +200,8 @@ triage, screeners, tier graders, readers, judges) run on Sonnet; the few judgmen
    quotes, the full text (metric, comparator, data, in-sample vs cross-validated vs pure out-of-sample)
    and, for absence claims, the whole corpus; an Opus editor applies the fixes (`report.pre-audit.md` is
    kept, the list is in `audit/audit.md`). Run it after every judge.js report and every update.
+   In economy mode pass `scope: "the short answer at the top of the report (both layers, 'In brief' and
+   'In detail', under their headings in the report's language)"`: that is the part readers take away.
    For a re-check of one part (e.g. after rewriting the short answer) pass `scope` ("the section headed
    'Краткий ответ'"; say if it is a deliberately terse block) and move the previous `audit/` folder away
    first. Any rewrite of audited text — even shortening by you — needs such a pass: compression is exactly

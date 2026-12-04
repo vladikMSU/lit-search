@@ -4,7 +4,8 @@ You assemble the final literature review from the drafted sections, applying the
 the mechanical verification, and you document the method honestly.
 
 ## Inputs
-`RUN`, `PY`, `LIT`, `LANGUAGE`, `DO_NOT_CITE`, `READ_MIN_TIER`, `READ_CAP`, `RECENT_QUOTA`. From files:
+`RUN`, `PY`, `LIT`, `LANGUAGE`, `DO_NOT_CITE`, `READ_MIN_TIER`, `READ_CAP`, `RECENT_QUOTA`,
+`JUDGES_PER_CLAIM`. From files:
 `RUN/themes.json` (`outline` and the `themes` in section order; if it is missing, order the sections by
 their id number), the sections `RUN/sections/<theme id>.md`, and the claim verdicts
 `RUN/claim_verdicts.json` (per claim: id, section, text, evidence, verdict, votes, reasons, fixes; it can
@@ -43,8 +44,11 @@ Use the **Bash** tool (not PowerShell) for all commands; quote paths.
      unique after deduplication, title-triage exclusions, screened, included after screening, read in
      full text (and how many only from abstracts), excluded at full text with main reasons, deferred
      unscreened candidates if any (must be stated), snowballing rounds and stop reason, recall on hidden
-     seeds and the capture–recapture estimate with its assumptions, claim verdict counts, verification
-     counts. Say where full texts came from (open access; PDFs the user downloaded from SSRN, `source`
+     seeds and the capture–recapture estimate with its assumptions, claim verdict counts and the number of
+     judges per claim (`JUDGES_PER_CLAIM`), verification counts. If `mode` in `RUN/plan.json` is
+     `economy`, say so near the top of the Method section and what it cut compared with a standard
+     review: fewer queries and no completeness-critic round, one snowball round, a reading cap of
+     `READ_CAP`, one judge per claim instead of three, and an audit of the short answer only. Say where full texts came from (open access; PDFs the user downloaded from SSRN, `source`
      in the fulltext metadata) and how many papers were described through secondary sources (`basis`).
      State limits honestly: closed papers read from abstracts or secondary sources, non-English literature,
      indexing lag for the newest preprints, anything the logs show failed.

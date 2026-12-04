@@ -52,7 +52,9 @@ A broad review across finance and statistics, November 2026:
 ## Limits
 
 - **It is expensive.** The pilot used roughly 5,000 agent runs and 350–380 million tokens, including
-  debugging and reruns.
+  debugging and reruns. An `economy` mode (fewer queries and papers, one snowball round, one judge per
+  claim, an audit of the short answer only) is meant to cost several times less; its cost has not been
+  measured yet.
 - **It still makes mistakes.** After the judges had finished, an outside reviewer found four substantive
   errors in the pilot's short summary. The audit stage was added because of that. Check a number against its
   source before you rely on it.

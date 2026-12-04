@@ -1979,6 +1979,11 @@ JUDGE_LENSES = {
     3: "counter-evidence: look at the cited papers' evidence records for limitations or contradicting findings "
        "that the claim ignores",
 }
+# economy mode: one judge per claim applies all three lenses in one pass
+JUDGE_LENS_SINGLE = ("all three in one pass: (1) literal: does each cited quote state this, without extrapolation? "
+                     "(2) scope: are qualifiers (population, conditions, method, metric, strength of evidence) "
+                     "preserved, or is the claim broader than the evidence? (3) counter-evidence: do the cited "
+                     "papers' evidence records report limitations or contradicting findings that the claim ignores?")
 VERDICTS = ("supported", "partial", "unsupported")
 
 
@@ -1986,11 +1991,16 @@ def _judgment_path(run, cid, j):
     return run / "judgments" / f"{safe(cid)}.{j}.json"
 
 
+def _lens(j, judges):
+    return JUDGE_LENS_SINGLE if judges == 1 else JUDGE_LENSES.get(j, JUDGE_LENSES[1])
+
+
 def cmd_judge_queue(args):
-    """Freeze the list of missing (claim, judge number) pairs into RUN/judge_queue.json."""
+    """Freeze the list of missing (claim, judge number, lens) items into RUN/judge_queue.json."""
     run = rd(args)
     claims = load_claims(run)
-    q = [[c["id"], j] for c in claims for j in range(1, args.judges + 1) if not _judgment_path(run, c["id"], j).exists()]
+    q = [[c["id"], j, _lens(j, args.judges)] for c in claims for j in range(1, args.judges + 1)
+         if not _judgment_path(run, c["id"], j).exists()]
     write_json(run / "judge_queue.json", q)
     print(json.dumps({"claims": len(claims), "queue": len(q)}))
 
@@ -2001,11 +2011,13 @@ def cmd_judge_task(args):
     q = read_json(run / "judge_queue.json", []) or []
     if not 0 <= args.index < len(q):
         sys.exit(f"queue index {args.index} out of range (queue has {len(q)} items)")
-    cid, j = q[args.index]
+    item = q[args.index]
+    cid, j = item[0], item[1]
+    lens = item[2] if len(item) > 2 else JUDGE_LENSES.get(j, JUDGE_LENSES[1])
     c = next((x for x in load_claims(run) if x["id"] == cid), None)
     if not c:
         sys.exit(f"claim {cid} not found")
-    print(f"CLAIM_ID={cid}\nJUDGE_NO={j}\nLENS={JUDGE_LENSES.get(j, JUDGE_LENSES[1])}\nCLAIM={c.get('text')}\n"
+    print(f"CLAIM_ID={cid}\nJUDGE_NO={j}\nLENS={lens}\nCLAIM={c.get('text')}\n"
           f"EVIDENCE_IDS={','.join(c.get('evidence') or [])}")
 
 
@@ -2022,8 +2034,11 @@ def cmd_save_judgment(args):
     if errs:
         print(json.dumps({"saved": False, "errors": errs}))
         sys.exit(2)
+    queued = read_json(run / "judge_queue.json", []) or []
+    lens = next((x[2] for x in queued if len(x) > 2 and x[0] == args.claim and x[1] == args.judge),
+                JUDGE_LENSES.get(args.judge))
     write_json(_judgment_path(run, args.claim, args.judge),
-               {"claim": args.claim, "judge": args.judge, "lens": JUDGE_LENSES.get(args.judge), "verdict": d["verdict"],
+               {"claim": args.claim, "judge": args.judge, "lens": lens, "verdict": d["verdict"],
                 "reason": d["reason"], "fix": d.get("fix") or ""})
     print(json.dumps({"saved": True, "claim": args.claim, "judge": args.judge}))
 

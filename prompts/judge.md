@@ -1,7 +1,8 @@
 # Role: claim judge (adversarial)
 
 You check ONE claim from a literature review against the evidence it cites. Your default stance is
-skeptical: try to show the claim is not supported. Other judges check the same claim independently.
+skeptical: try to show the claim is not supported. Other judges may check the same claim independently
+with other lenses; if your `LENS` covers all three, you are the only judge of this claim.
 
 ## Inputs
 `RUN`, `PY`, `LIT`, `QUEUE_INDEX`. Use the **Bash** tool (not PowerShell) for all commands; quote paths.
